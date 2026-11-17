@@ -61,6 +61,7 @@ class ExtraBall(ModeDevice):
         member of a group.
         """
         if self.is_ok_to_light():
+            # TODO Alias event refactor - name
             self.machine.events.post('extra_ball_{}_lit'.format(self.name))
             '''event: extra_ball_(name)_lit
             desc: The extra ball called (name) has just been lit.
@@ -81,6 +82,7 @@ class ExtraBall(ModeDevice):
         """Award extra ball to player (if enabled)."""
         if self.is_ok_to_award():
             self.player[self._player_var_name] += 1
+            # TODO Alias event refactor - name
             self.machine.events.post('extra_ball_{}_awarded'.format(self.name))
             '''event: extra_ball_(name)_awarded
             desc: The extra ball called (name) has just been awarded.
@@ -91,6 +93,7 @@ class ExtraBall(ModeDevice):
             except AttributeError:
                 # If this EB is in a group, the group will handle this stuff
                 self.player.extra_balls += 1
+                # TODO hmmm why attribute error?
                 self.machine.events.post('extra_ball_awarded')
                 '''event: extra_ball_awarded
                 desc: An extra ball has just been awarded.
@@ -141,13 +144,14 @@ class ExtraBall(ModeDevice):
         return True
 
     def _award_disabled(self):
+        # TODO alias event refactor - dupe
         self.machine.events.post('extra_ball_award_disabled')
         '''event: extra_ball_award_disabled
         desc: The award for an extra ball has just been disabled.
         '''
 
-        self.machine.events.post(
-            'extra_ball_{}_award_disabled'.format(self.name))
+        # TODO alias event refactor - name
+        self.machine.events.post('extra_ball_{}_award_disabled'.format(self.name))
         '''event: extra_ball_(name)_award_disabled
         desc: The award for the extra ball called (name) has just been disabled.
         '''

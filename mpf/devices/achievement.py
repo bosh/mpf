@@ -76,6 +76,7 @@ class Achievement(ModeDevice):
         states = ['disabled', 'enabled', 'started', 'stopped', 'selected', 'completed']
 
         for state in states:
+            # TODO events_when handler TEMPLATE NOO
             event_name = EVENTS_WHEN_TEMPLATE.format(state)
             if not config[event_name]:
                 config[event_name] = ["achievement_{}_state_{}".format(self.name, state)]
@@ -211,6 +212,7 @@ class Achievement(ModeDevice):
 
     def _run_state(self, restore=False):
         """Run shows and post events for current step."""
+        # TODO Alias event refactor - name
         self.machine.events.post("achievement_{}_changed_state".format(self.name), restore=restore,
                                  state=self.state, selected=self.selected)
         '''event: achievement_(name)_changed_state
@@ -226,6 +228,7 @@ class Achievement(ModeDevice):
             selected: Whatever this achievement is selected currently
 
         '''
+        # TODO events_when refactor TEMPLATE NOOOO
         for event in self.config[EVENTS_WHEN_TEMPLATE.format(self.state)]:
             self.machine.events.post(event, restore=restore, state=self.state, selected=self.selected)
             '''event: achievement_(name)_state_(state)
@@ -243,6 +246,7 @@ class Achievement(ModeDevice):
 
             '''
         if self.selected:
+            # TODO events_when refactor TEMPLATE NOOOO
             for event in self.config['events_when_selected']:
                 self.machine.events.post(event, restore=restore, state=self.state, selected=self.selected)
                 # same as above

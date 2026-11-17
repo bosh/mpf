@@ -120,6 +120,7 @@ class Accelerometer(SystemWideDevice):
                                deviation_xz / math.pi * 180,
                                deviation_yz / math.pi * 180,
                                deviation_xyz / math.pi * 180)
+                # TODO Alias event refactor - introduce new event
                 self.machine.events.post(
                     self.config['level_limits'][max_deviation],
                     deviation_xyz=deviation_xyz,
@@ -135,5 +136,6 @@ class Accelerometer(SystemWideDevice):
                                min_acceleration,
                                self.config['hit_limits'][min_acceleration]
                                )
+                # TODO Alias event refactor - introduce new event
                 self.machine.events.post(
                     self.config['hit_limits'][min_acceleration])

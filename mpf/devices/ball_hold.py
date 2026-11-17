@@ -200,6 +200,7 @@ class BallHold(EnableDisableMixin, SystemWideDevice, ModeDevice):
                 break
 
         if balls_released > 0:
+            # TODO Alias event refactor - name
             self.machine.events.post(
                 'ball_hold_' + self.name + '_balls_released',
                 balls_released=balls_released)
@@ -219,6 +220,7 @@ class BallHold(EnableDisableMixin, SystemWideDevice, ModeDevice):
             self.config['priority']
         # register on ball_enter of hold_devices
         for device in self.hold_devices:
+            # TODO Alias event refactor - handlers x2
             self.machine.events.add_handler(
                 f'balldevice_{device.name}_ball_enter',
                 self._hold_ball, device=device, priority=priority)
@@ -277,6 +279,7 @@ class BallHold(EnableDisableMixin, SystemWideDevice, ModeDevice):
         self.debug_log("Held %s balls", balls_to_hold)
 
         # post event for ball capture
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_hold_' + self.name + '_held_ball',
                                  balls_held=balls_to_hold,
                                  total_balls_held=self.balls_held)
@@ -291,6 +294,7 @@ class BallHold(EnableDisableMixin, SystemWideDevice, ModeDevice):
 
         # check if we are full now and post event if yes
         if self.is_full():
+            # TODO Alias event refactor - name
             self.machine.events.post('ball_hold_' + self.name + '_full',
                                      balls=self.balls_held)
         '''event: ball_hold_(name)_full

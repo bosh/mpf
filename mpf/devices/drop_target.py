@@ -48,10 +48,8 @@ class DropTarget(SystemWideDevice):
         self.knockdown_coil = self.config['knockdown_coil']
 
         # can't read the switch until the switch controller is set up
-        self.machine.events.add_handler('init_phase_4',
-                                        self._update_state_from_switch, priority=2, reconcile=True)
-        self.machine.events.add_handler('init_phase_4',
-                                        self._register_switch_handlers, priority=1)
+        self.machine.events.add_handler('init_phase_4', self._update_state_from_switch, priority=2, reconcile=True)
+        self.machine.events.add_handler('init_phase_4', self._register_switch_handlers, priority=1)
 
         # If a playfield is not explicitly defined, defer to the switch's playfield
         self.playfield = self.config['playfield'] or self.config['switch'].playfield
@@ -223,6 +221,7 @@ class DropTarget(SystemWideDevice):
 
     def _down(self):
         self.complete = True
+        # TODO alias event refactor - name
         self.machine.events.post('drop_target_' + self.name + '_down', device=self)
         '''event: drop_target_(name)_down
         desc: The drop target with the (name) has just changed to the "down"
@@ -230,6 +229,7 @@ class DropTarget(SystemWideDevice):
 
     def _up(self):
         self.complete = False
+        # TODO alias event refactor - name
         self.machine.events.post('drop_target_' + self.name + '_up', device=self)
         '''event: drop_target_(name)_up
         desc: The drop target (name) has just changed to the "up" state.'''
@@ -488,6 +488,7 @@ class DropTargetBank(SystemWideDevice, ModeDevice):
             self.debug_log("Reset on complete after %s", self.config['reset_on_complete'])
             self.delay.add(self.config['reset_on_complete'], self.reset)
 
+        # TODO alias event refactor - name
         self.machine.events.post('drop_target_bank_' + self.name + '_down')
         '''event: drop_target_bank_(name)_down
         desc: Every drop target in the drop target bank called
@@ -501,6 +502,7 @@ class DropTargetBank(SystemWideDevice, ModeDevice):
         self.complete = False
         self.debug_log('All targets are up')
 
+        # TODO alias event refactor - name
         self.machine.events.post('drop_target_bank_' + self.name + '_up')
         '''event: drop_target_bank_(name)_up
         desc: Every drop target in the drop target bank called
@@ -512,6 +514,7 @@ class DropTargetBank(SystemWideDevice, ModeDevice):
         self.state = DropTargetBankState.MIXED
         self.complete = False
 
+        # TODO alias event refactor - name
         self.machine.events.post('drop_target_bank_' + self.name + '_mixed',
                                  prev_value=prev_state,
                                  down=self.down)

@@ -37,6 +37,7 @@ class ComboSwitch(SystemWideDevice, ModeDevice):
         """Validate and parse config."""
         config = super().validate_and_parse_config(config, is_mode_config, debug_prefix)
 
+        # TODO events_when refactor - AIIIIYAAA NO
         for state in self.states + ["switches_1", "switches_2"]:
             event_name = EVENTS_WHEN_TEMPLATE.format(state)
             if not config[event_name]:
@@ -226,6 +227,7 @@ class ComboSwitch(SystemWideDevice, ModeDevice):
                                            "switch_2_only", number=2)
 
     def _post_only_one_active_event(self, number):
+        # TODO Alias event refactor
         for event in self.config['events_when_switches_{}'.format(number)]:
             self.machine.events.post(event)
 
@@ -258,6 +260,7 @@ class ComboSwitch(SystemWideDevice, ModeDevice):
         self._state = state
         self.debug_log("New State: %s", state)
 
+        # TODO Alias event refactor
         for event in self.config[EVENTS_WHEN_TEMPLATE.format(state)]:
             self.machine.events.post(event, triggering_group=group, triggering_switch=switch)
             '''event: (name)_one

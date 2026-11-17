@@ -92,6 +92,7 @@ class BallSave(SystemWideDevice, ModeDevice):
                 not self.config['timer_start_events']):
             self.timer_start()
 
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_save_{}_enabled'.format(self.name))
         '''event: ball_save_(name)_enabled
         desc: The ball save called (name) has just been enabled.
@@ -117,6 +118,7 @@ class BallSave(SystemWideDevice, ModeDevice):
         self.delay.remove('hurry_up')
         self.delay.remove('grace_period')
 
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_save_{}_disabled'.format(self.name))
         '''event: ball_save_(name)_disabled
         desc: The ball save called (name) has just been disabled.
@@ -138,6 +140,7 @@ class BallSave(SystemWideDevice, ModeDevice):
 
         self.timer_started = True
 
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_save_{}_timer_start'.format(self.name))
         '''event: ball_save_(name)_timer_start
         desc: The ball save called (name) has just start its countdown timer.
@@ -164,6 +167,7 @@ class BallSave(SystemWideDevice, ModeDevice):
 
         self.state = 'hurry_up'
 
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_save_{}_hurry_up'.format(self.name))
         '''event: ball_save_(name)_hurry_up
         desc: The ball save called (name) has just entered its hurry up mode.
@@ -174,6 +178,7 @@ class BallSave(SystemWideDevice, ModeDevice):
 
         self.state = 'grace_period'
 
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_save_{}_grace_period'.format(self.name))
         '''event: ball_save_(name)_grace_period
         desc: The ball save called (name) has just entered its grace period
@@ -224,6 +229,7 @@ class BallSave(SystemWideDevice, ModeDevice):
         self.debug_log("Ball(s) drained while active. Requesting new one(s). "
                        "Auto launch: %s", self.config['auto_launch'])
 
+        # TODO Alias event refactor - name
         self.machine.events.post('ball_save_{}_saving_ball'.format(self.name),
                                  balls=balls_to_save, early_save=False)
         '''event: ball_save_(name)_saving_ball
