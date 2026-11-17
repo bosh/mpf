@@ -24,14 +24,10 @@ class ExtraBallGroup(SystemWideDevice):
         super().__init__(machine, name)
 
         self.player = None  # type: Optional[Player]
-        self.machine.events.add_handler('player_added',
-                                        self._player_added)
-        self.machine.events.add_handler('player_turn_starting',
-                                        self._player_turn_starting)
-        self.machine.events.add_handler('player_turn_ending',
-                                        self._player_turn_ending)
-        self.machine.events.add_handler('ball_started',
-                                        self._ball_started)
+        self.machine.events.add_handler('player_added', self._player_added)
+        self.machine.events.add_handler('player_turn_starting', self._player_turn_starting)
+        self.machine.events.add_handler('player_turn_ending', self._player_turn_ending)
+        self.machine.events.add_handler('ball_started', self._ball_started)
 
         self._player_var_per_game = 'extra_ball_group_{}_num_awarded_game'.format(name)
         self._player_var_per_ball = 'extra_ball_group_{}_num_awarded_ball'.format(name)
@@ -156,6 +152,7 @@ class ExtraBallGroup(SystemWideDevice):
             self.award_disabled()
             return
 
+        # TODO Alias event refactor - name
         self.machine.events.post('extra_ball_group_{}_awarded'.format(self.name))
         '''event: extra_ball_group_(name)_awarded
 
@@ -165,6 +162,7 @@ class ExtraBallGroup(SystemWideDevice):
         self.player[self._player_var_per_game] += 1
         self.player[self._player_var_per_ball] += 1
         self.player.extra_balls += 1
+        # TODO add some event params yo
         self.machine.events.post('extra_ball_awarded')
 
         # if this award puts us over the max limits, make sure none are lit
@@ -189,8 +187,8 @@ class ExtraBallGroup(SystemWideDevice):
         if self.is_ok_to_light():
             self.player[self._player_var_num_lit] += 1
 
-            self.machine.events.post(
-                'extra_ball_group_{}_lit_awarded'.format(self.name))
+            # TODO Alias event refactor - name
+            self.machine.events.post('extra_ball_group_{}_lit_awarded'.format(self.name))
             '''event: extra_ball_group_(name)_lit_awarded
 
             desc: This even is posted when an extra ball is lit during play.
@@ -211,8 +209,8 @@ class ExtraBallGroup(SystemWideDevice):
     def _post_lit_events(self, **kwargs):
         del kwargs
 
-        self.machine.events.post(
-            'extra_ball_group_{}_lit'.format(self.name))
+        # TODO Alias event refactor - name
+        self.machine.events.post('extra_ball_group_{}_lit'.format(self.name))
         '''event: extra_ball_group_(name)_lit
 
         desc: An extra ball was just lit. This is a good event to use to
@@ -230,8 +228,8 @@ class ExtraBallGroup(SystemWideDevice):
     def _post_unlit_events(self, **kwargs):
         del kwargs
 
-        self.machine.events.post(
-            'extra_ball_group_{}_unlit'.format(self.name))
+        # TODO Alias event refactor - name
+        self.machine.events.post('extra_ball_group_{}_unlit'.format(self.name))
 
         '''event: extra_ball_group_(name)_unlit
 
@@ -243,6 +241,7 @@ class ExtraBallGroup(SystemWideDevice):
 
     def award_disabled(self):
         """Post the events when an extra ball connect be awarded."""
+        # TODO Alias event refactor - name
         self.machine.events.post('extra_ball_group_{}_award_disabled'.format(self.name))
         '''event: extra_ball_group_(name)_award_disabled
 

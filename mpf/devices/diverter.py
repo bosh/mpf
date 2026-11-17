@@ -40,28 +40,24 @@ class Diverter(SystemWideDevice):
         await super()._initialize()
         # register for feeder device eject events
         for feeder_device in self.config['feeder_devices']:
+            # TODO alias event refactor - handlers
             self.machine.events.add_handler(
-                'balldevice_' + feeder_device.name +
-                '_ball_eject_attempt',
+                'balldevice_' + feeder_device.name + '_ball_eject_attempt',
                 self._feeder_eject_attempt)
 
             self.machine.events.add_handler(
-                'balldevice_' + feeder_device.name +
-                '_ejecting_ball',
+                'balldevice_' + feeder_device.name + '_ejecting_ball',
                 self._feeder_ejecting)
 
             self.machine.events.add_handler(
-                'balldevice_' + feeder_device.name +
-                '_ball_eject_failed',
+                'balldevice_' + feeder_device.name + '_ball_eject_failed',
                 self._feeder_eject_count_decrease)
 
             self.machine.events.add_handler(
-                'balldevice_' + feeder_device.name +
-                '_ball_eject_success',
+                'balldevice_' + feeder_device.name + '_ball_eject_success',
                 self._feeder_eject_count_decrease)
 
-        self.machine.events.add_handler('init_phase_3',
-                                        self._register_switches)
+        self.machine.events.add_handler('init_phase_3', self._register_switches)
 
         if self.config['ball_search_order']:
             self.config['playfield'].ball_search.register(
@@ -72,13 +68,11 @@ class Diverter(SystemWideDevice):
         del kwargs
         # register for deactivation switches
         for switch in self.config['deactivation_switches']:
-            self.machine.switch_controller.add_switch_handler_obj(
-                switch, self.deactivate)
+            self.machine.switch_controller.add_switch_handler_obj(switch, self.deactivate)
 
         # register for disable switches:
         for switch in self.config['disable_switches']:
-            self.machine.switch_controller.add_switch_handler_obj(
-                switch, self.disable)
+            self.machine.switch_controller.add_switch_handler_obj(switch, self.disable)
 
     @event_handler(1)
     def event_reset(self, **kwargs):
@@ -116,8 +110,8 @@ class Diverter(SystemWideDevice):
             return
         self.enabled = True
 
-        self.machine.events.post('diverter_' + self.name + '_enabling',
-                                 auto=auto)
+        # TODO Alias event refactor - name
+        self.machine.events.post('diverter_' + self.name + '_enabling', auto=auto)
         '''event: diverter_(name)_enabling
         desc: The diverter called (name) is enabling itself. Note that if this
             diverter has ``activation_switches:`` configured, it will not
@@ -164,8 +158,8 @@ class Diverter(SystemWideDevice):
             return
         self.enabled = False
 
-        self.machine.events.post('diverter_' + self.name + '_disabling',
-                                 auto=auto)
+        # TODO Alias event refactor - name
+        self.machine.events.post('diverter_' + self.name + '_disabling', auto=auto)
         '''event: diverter_(name)_disabling
         desc: The diverter called (name) is disabling itself. Note that if this
             diverter has ``activation_switches:`` configured, it will not
@@ -219,6 +213,7 @@ class Diverter(SystemWideDevice):
         self.debug_log("Activating Diverter")
         self.active = True
 
+        # TODO Alias event refactor - name
         self.machine.events.post('diverter_' + self.name + '_activating')
         '''event: diverter_(name)_activating
         desc: The diverter called (name) is activating itself, which means
@@ -248,6 +243,7 @@ class Diverter(SystemWideDevice):
         if self.config['activation_time']:
             self.delay.remove('deactivate_timed')
 
+        # TODO Alias event refactor - name
         self.machine.events.post('diverter_' + self.name + '_deactivating')
         '''event: diverter_(name)_deactivating
         desc: The diverter called (name) is deativating itself.
@@ -263,21 +259,17 @@ class Diverter(SystemWideDevice):
 
     def _enable_switches(self):
         """Register switch handler on activation switches."""
-        self.debug_log("Enabling Diverter sw switches: %s",
-                       self.config['activation_switches'])
+        self.debug_log("Enabling Diverter sw switches: %s", self.config['activation_switches'])
 
         for switch in self.config['activation_switches']:
-            self.machine.switch_controller.add_switch_handler_obj(
-                switch=switch, callback=self.activate)
+            self.machine.switch_controller.add_switch_handler_obj(switch=switch, callback=self.activate)
 
     def _disable_switches(self):
         """Deregister switch handlers for activation switches."""
-        self.debug_log("Disabling Diverter sw switches: %s",
-                       self.config['activation_switches'])
+        self.debug_log("Disabling Diverter sw switches: %s", self.config['activation_switches'])
 
         for switch in self.config['activation_switches']:
-            self.machine.switch_controller.remove_switch_handler(
-                switch_name=switch.name, callback=self.activate)
+            self.machine.switch_controller.remove_switch_handler(switch_name=switch.name, callback=self.activate)
 
     def _feeder_eject_count_decrease(self, target, **kwargs):
         del target

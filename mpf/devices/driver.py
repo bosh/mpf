@@ -272,6 +272,7 @@ class Driver(SystemWideDevice):
                                            "enable_limit_reached")
 
         # inform bcp clients
+        # TODO event investigation - driver event
         self.machine.bcp.interface.send_driver_event(action="enable", name=self.name, number=self.config['number'],
                                                      pulse_ms=pulse_ms, pulse_power=pulse_power, hold_power=hold_power)
 
@@ -293,6 +294,7 @@ class Driver(SystemWideDevice):
         self.hw_driver.disable()
         self.delay.remove("enable_limit_reached")
         # inform bcp clients
+        # TODO more driver events
         self.machine.bcp.interface.send_driver_event(action="disable", name=self.name, number=self.config['number'])
 
     def _notify_psu_and_get_wait_ms(self, pulse_ms: int, max_wait_ms: Optional[int]) -> int:
@@ -322,6 +324,7 @@ class Driver(SystemWideDevice):
             self.hw_driver.enable(PulseSettings(power=pulse_power, duration=0),
                                   HoldSettings(power=pulse_power))
         # inform bcp clients
+        # TODO more driver events
         self.machine.bcp.interface.send_driver_event(action="pulse", name=self.name, number=self.config['number'],
                                                      pulse_ms=pulse_ms, pulse_power=pulse_power)
 

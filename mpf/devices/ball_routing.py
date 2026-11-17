@@ -39,6 +39,7 @@ class BallRouting(EnableDisableMixin, ModeDevice):
         """Enable routing."""
         for device in self.config['source_devices']:
             self._handler.append(
+                # TODO Alias event refactor - handlers x3
                 self.machine.events.add_handler(
                     'balldevice_' + device.name + '_ball_enter',
                     self._claim_balls, device=device, priority=self.mode.priority))

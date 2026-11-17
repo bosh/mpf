@@ -79,6 +79,7 @@ class AchievementGroup(ModeDevice):
                 loops=-1, sync_ms=self.config['sync_ms'],
                 show_tokens=self.config['show_tokens'])
 
+        # TODO events_when refactor
         for e in self.config['events_when_enabled']:
             self.machine.events.post(e)
 
@@ -190,6 +191,7 @@ class AchievementGroup(ModeDevice):
     def _no_more_enabled(self):
         """Post event when no more enabled achievements are available."""
         self.debug_log("No more achievements are enabled")
+        # TODO events_when handler lmao
         for e in self.config['events_when_no_more_enabled']:
             self.machine.events.post(e)
 
@@ -197,6 +199,7 @@ class AchievementGroup(ModeDevice):
         self.debug_log("All achievements are complete")
         self.disable()  # disable before event post so event can re-enable
 
+        # TODO events_when handler
         for e in self.config['events_when_all_completed']:
             self.machine.events.post(e)
 

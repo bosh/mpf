@@ -58,7 +58,7 @@ class BallCountHandler(BallDeviceStateHandler):
         else:
             self._has_balls.clear()
 
-        # TODO Alias event refactor
+        # TODO Alias event refactor - name
         event_name = "balldevice_{}_ball_count_changed".format(self.ball_device.name)
         self.machine.events.post(event_name, name=self.ball_device.name, balls=count)
         '''event: balldevice_(name)_ball_count_changed

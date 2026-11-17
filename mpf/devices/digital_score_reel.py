@@ -26,6 +26,7 @@ class DigitalScoreReel(SystemWideDevice):
         for frame in self.config["frames"]:
             self._frames[str(frame["character"])] = str(frame["frame"])
 
+        # TODO dynamic event name handler
         self.machine.events.add_handler(self.name, self._post_reel_values)
 
     def _post_reel_values(self, **kwargs):
@@ -34,6 +35,7 @@ class DigitalScoreReel(SystemWideDevice):
         # Create a dict of reel name keys to target frame values
         result = {str(i + 1): self._frames[score[i]] for i in range(self._reel_count)}
         # Post the event
+        # TODO Alias event refactor - name
         event_name = "score_reel_{}_player{}".format(self.name, self.machine.game.player.number) if \
             self._include_player_number else "score_reel_{}".format(self.name)
         self.machine.events.post(event_name, **result)
