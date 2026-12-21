@@ -3,14 +3,16 @@
 import argparse
 import errno
 import os
+import re
 import signal
 import socket
 import sys
+import time
 import datetime
 import logging
 from logging.handlers import QueueHandler, SysLogHandler
-
 from queue import Queue
+import zlib
 
 from mpf.core.crash_reporter import report_crash
 from mpf.core.machine import MachineController
@@ -137,12 +139,13 @@ class Command:
         parser.add_argument(
             "--color",
             nargs="?",
-            const="basic",
+            const="full",
             default=None,
-            choices=("none", "basic"),
+            choices=("none", "basic", "full"),
             dest="color",
-            help="Console ANSI color mode: none, basic (default mode when using --color: basic).",
+            help="Console ANSI color mode: none, basic, full (default mode when using --color: full).",
         )
+
         parser.add_argument(
             "--no-color",
             action="store_const",
@@ -300,7 +303,7 @@ class Command:
             if os.environ.get("NO_COLOR"):
                 color_mode = "none"
             elif os.environ.get("FORCE_COLOR"):
-                color_mode = "basic"
+                color_mode = "full"
             elif sys.stderr.isatty() and os.environ.get("TERM") != "dumb":
                 color_mode = "none"
             else:
@@ -308,6 +311,9 @@ class Command:
 
         if color_mode != "none" and sys.platform == "win32":
             os.system("")  # Enable ANSI VT100 escape processing in Windows consoles
+
+        if color_mode == "full":
+            return ColorFormatter('%(asctime)s : %(levelname)s [%(name)s] %(message)s')
 
         if color_mode == "basic":
             return LevelColorFormatter(CONSOLE_LOG_FORMAT, CONSOLE_DATE_FORMAT)
@@ -363,3 +369,90 @@ class LevelColorFormatter(logging.Formatter):
             return super().format(record)
         finally:
             record.levelname = orig_levelname
+
+
+class ColorFormatter(LevelColorFormatter):
+
+    """ANSI TrueColor formatter with gradient timestamps, family names, and alert levels."""
+
+    DIM = "\033[90m"
+    EVENT_PREFIX_RE = re.compile(r"(?<=\]\s)Event:(?=\s)")
+    ARGS_WRAPPER_RE = re.compile(r"(?<=\s)Args=\{([^\n]*)\}$")
+
+    # Smooth 0-100 gradient stops (Cyan -> Violet -> Coral -> Gold -> Mint)
+    GRADIENT_STOPS = (
+        (0,   (80, 220, 255)),
+        (25,  (170, 130, 255)),
+        (50,  (255, 110, 160)),
+        (75,  (255, 200, 90)),
+        (100, (90, 240, 170)),
+    )
+
+    @classmethod
+    def _sample_gradient(cls, step: int) -> str:
+        """Sample a 0-100 step along GRADIENT_STOPS and return a 24-bit ANSI escape."""
+        step = max(0, min(100, step))
+        for i in range(len(cls.GRADIENT_STOPS) - 1):
+            s0, c0 = cls.GRADIENT_STOPS[i]
+            s1, c1 = cls.GRADIENT_STOPS[i + 1]
+            if s0 <= step <= s1:
+                t = (step - s0) / (s1 - s0)
+                r = round(c0[0] + (c1[0] - c0[0]) * t)
+                g = round(c0[1] + (c1[1] - c0[1]) * t)
+                b = round(c0[2] + (c1[2] - c0[2]) * t)
+                return f"\033[38;2;{r};{g};{b}m"
+        r, g, b = cls.GRADIENT_STOPS[-1][1]
+        return f"\033[38;2;{r};{g};{b}m"
+
+    def formatTime(self, record, datefmt=None):
+        """Format HH:MM:SS.mmm with 2-segment ping-pong (0->500->0) millisecond gradient."""
+        del datefmt
+        ct = self.converter(record.created)
+        hours = time.strftime("%H", ct)
+
+        min_step = round((ct.tm_min / 59) * 100)
+        sec_step = round((ct.tm_sec / 59) * 100)
+        ms_val = int(record.msecs)
+
+        if ms_val < 500:
+            pos = ms_val / 499
+        else:
+            pos = (999 - ms_val) / 499
+        ms_step = round(pos * 100)
+
+        c_min = self._sample_gradient(min_step)
+        c_sec = self._sample_gradient(sec_step)
+        c_ms = self._sample_gradient(ms_step)
+        blink_ms = "\033[5m" if ms_val % 111 == 0 else ""
+
+        return (
+            f"{hours}:"
+            f"{c_min}{ct.tm_min:02d}{self.RESET}:"
+            f"{c_sec}{ct.tm_sec:02d}{self.RESET}."
+            f"{blink_ms}{c_ms}{ms_val:03d}{self.RESET}"
+        )
+
+    def format(self, record):
+        """Colorize timestamps, family names, non-INFO levels, and mute boilerplate wrappers."""
+        orig_name = record.name
+
+        family, dot, device = orig_name.partition(".")
+        family_bucket = zlib.crc32(family.encode("utf-8")) % 32
+        family_step = round((family_bucket / 31) * 100)
+        family_color = self._sample_gradient(family_step)
+        if dot:
+            record.name = f"{family_color}{family}{self.RESET}.{device}"
+        else:
+            record.name = f"{family_color}{family}{self.RESET}"
+
+        try:
+            formatted = super().format(record)
+        finally:
+            record.name = orig_name
+
+        formatted = self.EVENT_PREFIX_RE.sub(f"{self.DIM}Event:{self.RESET}", formatted)
+        formatted = self.ARGS_WRAPPER_RE.sub(
+            rf"{self.DIM}Args={{{self.RESET}\1{self.DIM}}}{self.RESET}",
+            formatted,
+        )
+        return formatted
