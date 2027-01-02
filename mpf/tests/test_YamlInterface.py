@@ -1,5 +1,6 @@
 import unittest
 import os
+import tempfile
 from unittest.mock import patch, mock_open, MagicMock
 from ruamel.yaml.constructor import DuplicateKeyError
 
@@ -90,3 +91,50 @@ int_1: 123
 
         interface.save("broken_disk.yaml", {"high_score": 100000}, True)
         interface.log.error.assert_called_once()
+
+    def test_find_line_number(self):
+        """Verify find_line_number resolves exact 1-based line numbers across merged YAML files."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base_file = os.path.join(tmpdir, "base.yaml")
+            override_file = os.path.join(tmpdir, "override.yaml")
+
+            with open(base_file, "w", encoding="utf8") as f:
+                f.write(
+                    "#config_version=6\n"
+                    "\n"
+                    "lights:\n"
+                    "  l_base:\n"
+                    "    number: 1\n"
+                    "  l_shared:\n"
+                    "    number: 2\n"
+                )
+
+            with open(override_file, "w", encoding="utf8") as f:
+                f.write(
+                    "#config_version=6\n"
+                    "lights:\n"
+                    "  l_shared:\n"
+                    "    bad_key: 99\n"
+                    "slides:\n"
+                    "  s1:\n"
+                    "    - type: text\n"
+                    "      invalid_widget_prop: true\n"
+                )
+
+            files = [base_file, override_file]
+
+            # Key only in base file
+            self.assertEqual((base_file, 4), YamlInterface.find_line_number(files, ["lights", "l_base"]))
+
+            # Key overridden in second file (last file wins)
+            self.assertEqual((override_file, 3), YamlInterface.find_line_number(files, ["lights", "l_shared"]))
+            self.assertEqual(
+                (override_file, 4),
+                YamlInterface.find_line_number(files, ["lights", "l_shared", "bad_key"]),
+            )
+
+            # List item lookup
+            self.assertEqual(
+                (override_file, 8),
+                YamlInterface.find_line_number(files, ["slides", "s1", "[list_item]", "invalid_widget_prop"]),
+            )

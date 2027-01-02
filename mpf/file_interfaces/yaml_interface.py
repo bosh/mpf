@@ -2,7 +2,7 @@
 import copy
 import os
 import threading
-from typing import Any, Iterable, Dict
+from typing import Any, Iterable, Dict, List, Optional, Tuple
 
 from ruamel import yaml
 from ruamel.yaml.error import MarkedYAMLError
@@ -95,6 +95,73 @@ class YamlInterface(FileInterface):
     def process(data_string: Iterable[str]) -> dict:
         """Parse yaml from a string."""
         return _get_yaml().load(data_string)
+
+    @staticmethod
+    def _find_line_in_node(node: Any, key_path: List[str]) -> Optional[int]:
+        """Walk a ruamel round-trip node along key_path and return the 1-based line number."""
+        if not key_path or node is None:
+            return None
+
+        step = key_path[0]
+        rest = key_path[1:]
+
+        if isinstance(node, dict):
+            if step not in node:
+                return None
+            lc_entry = getattr(node, "lc", None)
+            line = None
+            if lc_entry and hasattr(lc_entry, "data") and step in lc_entry.data:
+                line = lc_entry.data[step][0] + 1
+            if not rest:
+                return line
+            return YamlInterface._find_line_in_node(node[step], rest)
+
+        if isinstance(node, list):
+            if step == "[list_item]":
+                for idx, item in enumerate(node):
+                    child_line = YamlInterface._find_line_in_node(item, rest)
+                    if child_line is not None:
+                        return child_line
+                    if not rest:
+                        lc_entry = getattr(node, "lc", None)
+                        if lc_entry and hasattr(lc_entry, "data") and idx in lc_entry.data:
+                            return lc_entry.data[idx][0] + 1
+                return None
+            try:
+                idx = int(step)
+            except (TypeError, ValueError):
+                return None
+            if 0 <= idx < len(node):
+                lc_entry = getattr(node, "lc", None)
+                line = None
+                if lc_entry and hasattr(lc_entry, "data") and idx in lc_entry.data:
+                    line = lc_entry.data[idx][0] + 1
+                if not rest:
+                    return line
+                return YamlInterface._find_line_in_node(node[idx], rest)
+
+        return None
+
+    @classmethod
+    def find_line_number(cls, filenames: Iterable[str], key_path: List[str]) -> Tuple[Optional[str], Optional[int]]:
+        """Find the file and 1-based line number for a key_path across YAML files (last file wins)."""
+        if not filenames or not key_path:
+            return None, None
+
+        rt_yaml = yaml.YAML(typ='rt')
+        for filename in reversed(list(filenames)):
+            if not filename or not os.path.isfile(filename):
+                continue
+            try:
+                with open(filename, encoding='utf8') as f:
+                    data = rt_yaml.load(f)
+                line = cls._find_line_in_node(data, key_path)
+                if line is not None:
+                    return filename, line
+            except Exception:   # pylint: disable-msg=broad-except
+                continue
+
+        return None, None
 
     def save(self, filename: str, data: dict, use_fsync: bool) -> None:   # pragma: no cover
         """Save config to yaml file."""
