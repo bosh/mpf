@@ -4,6 +4,7 @@ from logging import Logger
 from typing import NoReturn, TYPE_CHECKING
 
 from mpf.exceptions.config_file_error import ConfigFileError
+from mpf.file_interfaces.yaml_interface import YamlInterface
 from mpf._version import log_url
 
 
@@ -175,8 +176,15 @@ class LogMixin:
 
     def raise_config_error(self, msg, error_no, *, source_exception=None, context=None) -> NoReturn:
         """Raise a ConfigFileError exception."""
-        raise ConfigFileError(msg, error_no, self.log.name if self.log else "", context, self._url_base) \
-            from source_exception
+        filename = None
+        line = None
+        machine = getattr(self, "machine", None)
+        mpf_config = getattr(machine, "mpf_config", None) if machine else None
+        if mpf_config and isinstance(context, str) and "." in context:
+            filename, line = YamlInterface.find_line_number(
+                mpf_config.get_config_files(), context.split("."))
+        raise ConfigFileError(msg, error_no, self.log.name if self.log else "", context, self._url_base,
+                              filename=filename, line=line) from source_exception
 
     def ignorable_runtime_exception(self, msg: str) -> None:
         """Handle ignorable runtime exception.

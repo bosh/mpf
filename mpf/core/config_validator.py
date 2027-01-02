@@ -332,18 +332,22 @@ class ConfigValidator:
                                        'setting "%s", but "track" has been replaced '
                                        'with "bus" in MPF 0.80.', path_string)
 
+                        filename, line = self._resolve_file_line(path_string)
                         raise ConfigFileError('Your config contains a value for "track" in '
                                               'setting "' + path_string + '", but "track" has '
-                                              'been replaced with "bus" in MPF 0.80.', 20, self.log.name)
+                                              'been replaced with "bus" in MPF 0.80.', 20, self.log.name,
+                                              filename=filename, line=line)
 
                     else:
                         self.log.error('Your config contains a value for the '
                                        'setting "%s", but this is not a valid '
                                        'setting name.', path_string)
 
+                        filename, line = self._resolve_file_line(path_string)
                         raise ConfigFileError('Your config contains a value for the '
                                               'setting "' + path_string + '", but this is not a valid '
-                                                                          'setting name.', 2, self.log.name)
+                                                                          'setting name.', 2, self.log.name,
+                                              filename=filename, line=line)
 
         except TypeError:
             raise ConfigFileError(
@@ -710,8 +714,28 @@ class ConfigValidator:
 
         return validation_failure_info.item
 
+    def _resolve_file_line(self, error_path: str):
+        mpf_config = getattr(self.machine, "mpf_config", None) if self.machine else None
+        if not mpf_config or not error_path:
+            return None, None
+        parts = error_path.split(":")
+        if parts[0] == "_mode_settings" and len(parts) >= 2:
+            files = mpf_config.get_mode_config_files(parts[1])
+            key_path = ["mode_settings", *parts[2:]]
+        elif parts[0] == "mode" and len(parts) >= 3 and parts[1] == "mode":
+            files = mpf_config.get_mode_config_files(parts[2])
+            key_path = ["mode", *parts[3:]]
+        else:
+            if parts[0] == "device":
+                parts = parts[1:]
+            files = mpf_config.get_config_files()
+            key_path = parts
+        return YamlInterface.find_line_number(files, key_path)
+
     def validation_error(self, item, validation_failure_info, msg="", code=None):
         """Raise a validation error with all relevant infos."""
+        error_path = self._build_error_path(validation_failure_info)
+        filename, line = self._resolve_file_line(error_path)
         return ConfigFileError("Config validation error: Entry {} = \"{}\" is not valid. {}".format(
-            self._build_error_path(validation_failure_info),
-            item, msg), 5 if code is None else code, self.log.name)
+            error_path,
+            item, msg), 5 if code is None else code, self.log.name, filename=filename, line=line)
