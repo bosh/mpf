@@ -1,7 +1,6 @@
 import os
 import unittest
 
-from mpf._version import log_url
 
 from mpf.core.config_processor import ConfigProcessor
 
@@ -49,6 +48,6 @@ class TestConfigProcessor(unittest.TestCase):
                                                                         config_spec=self.config_spec)
 
         self.assertEqual('Config File Error in ConfigProcessor: Found a "light:" section in config file '
-                         '{config_file}, but that section name is unknown. Did you mean "lights:" instead? '
-                         'File: {config_file}:3 Context: {config_file} Error Code: CFE-ConfigProcessor-3 ({})'
-                         ''.format(log_url.format("CFE-ConfigProcessor-3"), config_file=config_file), str(e.exception))
+                         '{config_file}, but that section name is unknown. Did you mean "lights:" instead?'
+                         '\n    File: {config_file}:3\n    Context: {config_file}\n    Error Code: CFE-ConfigProcessor-3'
+                         ''.format(config_file=config_file), str(e.exception))

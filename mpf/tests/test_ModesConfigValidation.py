@@ -1,5 +1,4 @@
 from mpf.tests.MpfTestCase import MpfTestCase
-from mpf._version import log_url
 
 
 class TestModesConfigValidation(MpfTestCase):
@@ -41,8 +40,7 @@ class TestModesConfigValidation(MpfTestCase):
 
         self.maxDiff = None
         self.assertEqual('Config File Error in ConfigValidator: Your config contains a value for the setting '
-                         '"mode:invalid_key", but this is not a valid setting name. Error Code: CFE-ConfigValidator-2 '
-                         '({})'.format(log_url.format("CFE-ConfigValidator-2")),
+                         '"mode:invalid_key", but this is not a valid setting name.\n    Error Code: CFE-ConfigValidator-2',
                          str(context.exception))
 
     def test_missing_mode_section(self):

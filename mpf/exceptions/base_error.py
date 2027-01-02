@@ -1,5 +1,4 @@
 """Error in MPF or MPF-MC."""
-from mpf._version import log_url
 
 
 class BaseError(AssertionError):
@@ -57,14 +56,13 @@ class BaseError(AssertionError):
     def __str__(self):
         """Return nice string."""
         error_slug = "{}-{}-{}".format(self.get_short_name(), self._url_name.replace(" ", "_"), self._error_no)
-        error_url = log_url.format(error_slug)
-        parts = ["{} in {}: {}".format(self.get_long_name(), self._logger_name, super().__str__())]
+        lines = ["{} in {}: {}".format(self.get_long_name(), self._logger_name, super().__str__())]
         if self._filename:
             if self._line is not None:
-                parts.append("File: {}:{}".format(self._filename, self._line))
+                lines.append("    File: {}:{}".format(self._filename, self._line))
             else:
-                parts.append("File: {}".format(self._filename))
+                lines.append("    File: {}".format(self._filename))
         if self._context:
-            parts.append("Context: {}".format(self._context))
-        parts.append("Error Code: {} ({})".format(error_slug, error_url))
-        return " ".join(parts)
+            lines.append("    Context: {}".format(self._context))
+        lines.append("    Error Code: {}".format(error_slug))
+        return "\n".join(lines)

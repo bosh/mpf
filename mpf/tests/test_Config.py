@@ -3,7 +3,6 @@ from mpf.core.config_validator import ValidationPath
 from mpf.core.utility_functions import Util
 from mpf.exceptions.config_file_error import ConfigFileError
 from mpf.tests.MpfTestCase import MpfTestCase
-from mpf._version import log_url
 
 
 class TestConfig(MpfTestCase):
@@ -440,8 +439,7 @@ class TestConfig(MpfTestCase):
                 validation_string, validation_failure_info, 'something else')
         self.assertEqual('Config File Error in ConfigValidator: Config validation error: Entry '
                          'key:entry:subkey = "something else" is not valid. Entry "something else" is not valid for enum. '
-                         'Valid values are: None,test Error Code: CFE-ConfigValidator-5 '
-                         '({})'.format(log_url.format("CFE-ConfigValidator-5")), str(e.exception))
+                         'Valid values are: None,test\n    Error Code: CFE-ConfigValidator-5', str(e.exception))
 
         # test enum with 'NO' setting
         validation_string = 'single|enum(nc,no)|no'.split("|")

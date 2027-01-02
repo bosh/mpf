@@ -304,7 +304,7 @@ class Command:
             config = config_loader.load_mpf_config()
         except ConfigFileError as e:
             self.restore_logger()
-            logger.error("Error while parsing config: %s", e)
+            logger.error("%s", e)
             report_crash(e, "config_parsing", {})
             self.exit(exit_code=1)
 

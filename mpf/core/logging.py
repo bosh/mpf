@@ -5,7 +5,6 @@ from typing import NoReturn, TYPE_CHECKING
 
 from mpf.exceptions.config_file_error import ConfigFileError
 from mpf.file_interfaces.yaml_interface import YamlInterface
-from mpf._version import log_url
 
 
 if TYPE_CHECKING:
@@ -163,11 +162,10 @@ class LogMixin:
         """Return a formatted log line with log link and context."""
         if error_no:
             error_slug = "Log-{}-{}".format(self.log.name if self.log else "", error_no)
-            error_url = log_url.format(error_slug)
 
             if context:
-                return "{} Context: {} Log Code: {} ({})".format(msg, context, error_slug, error_url)
-            return "{} Log Code: {} ({})".format(msg, error_slug, error_url)
+                return "{}\n    Context: {}\n    Log Code: {}".format(msg, context, error_slug)
+            return "{}\n    Log Code: {}".format(msg, error_slug)
 
         if context:
             return "{} Context: {} ".format(msg, context)

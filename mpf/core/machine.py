@@ -721,7 +721,7 @@ class MachineController(LogMixin):
                 if not exception_logged and self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
                     self.log.exception("Failed to initialize MPF")
                 else:
-                    self.error_log("Error while parsing config: %s", e)
+                    self.error_log("%s", e)
 
             except:     # noqa
                 self.log.exception("Failed to initialize MPF")
