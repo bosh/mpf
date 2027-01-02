@@ -50,5 +50,5 @@ class TestConfigProcessor(unittest.TestCase):
 
         self.assertEqual('Config File Error in ConfigProcessor: Found a "light:" section in config file '
                          '{config_file}, but that section name is unknown. Did you mean "lights:" instead? '
-                         'Context: {config_file} Error Code: CFE-ConfigProcessor-3 ({})'
+                         'File: {config_file}:3 Context: {config_file} Error Code: CFE-ConfigProcessor-3 ({})'
                          ''.format(log_url.format("CFE-ConfigProcessor-3"), config_file=config_file), str(e.exception))

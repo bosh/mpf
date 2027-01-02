@@ -22,10 +22,12 @@ class MpfConfig:
 
     """Contains a MPF config."""
 
-    __slots__ = ["_config_spec", "_machine_config", "_mode_config", "_show_config", "_machine_path", "_mpf_path"]
+    __slots__ = ["_config_spec", "_machine_config", "_mode_config", "_show_config", "_machine_path", "_mpf_path",
+                 "_config_files", "_mode_config_files"]
 
     # pylint: disable-msg=too-many-arguments
-    def __init__(self, config_spec, machine_config, modes, shows, machine_path, mpf_path):
+    def __init__(self, config_spec, machine_config, modes, shows, machine_path, mpf_path,
+                 config_files=None, mode_config_files=None):
         """Initialize config."""
         self._config_spec = config_spec
         self._machine_config = machine_config
@@ -33,6 +35,8 @@ class MpfConfig:
         self._show_config = shows
         self._machine_path = machine_path
         self._mpf_path = mpf_path
+        self._config_files = list(config_files or [])
+        self._mode_config_files = dict(mode_config_files or {})
 
     def get_mpf_path(self):
         """Return mpf path."""
@@ -53,6 +57,14 @@ class MpfConfig:
     def get_machine_config(self):
         """Return machine wide config."""
         return self._machine_config
+
+    def get_config_files(self):
+        """Return ordered list of loaded machine config files."""
+        return self._config_files
+
+    def get_mode_config_files(self, mode_name):
+        """Return ordered list of loaded config files for a mode."""
+        return self._mode_config_files.get(mode_name, [])
 
     def get_mode_config(self, mode_name):
         """Return config for a mode."""
@@ -165,16 +177,18 @@ class YamlMultifileConfigLoader(ConfigLoader):
         """Load and return a MPF config."""
         config_spec = self._load_config_spec()
         machine_config = self._load_mpf_machine_config(config_spec)
+        machine_files = list(self.config_processor.loaded_config_files)
         config_spec = self._load_additional_config_spec(config_spec, machine_config)
-        mode_config = self._load_modes(config_spec, machine_config)
+        mode_config, mode_files = self._load_modes(config_spec, machine_config)
         show_config = self._load_shows(config_spec, machine_config, mode_config)
-        return MpfConfig(config_spec, machine_config, mode_config, show_config, self.machine_path, self.mpf_path)
+        return MpfConfig(config_spec, machine_config, mode_config, show_config, self.machine_path, self.mpf_path,
+                         config_files=machine_files, mode_config_files=mode_files)
 
     def load_mc_config(self) -> MpfMcConfig:
         """Load and return a MC config."""
         config_spec = self._load_config_spec()
         machine_config = self._load_mc_machine_config(config_spec)
-        mode_config = self._load_modes(config_spec, machine_config, ignore_unknown_sections=True)
+        mode_config, _ = self._load_modes(config_spec, machine_config, ignore_unknown_sections=True)
         return MpfMcConfig(config_spec, machine_config, mode_config, self.machine_path)
 
     def _load_config_spec(self):
@@ -211,6 +225,7 @@ class YamlMultifileConfigLoader(ConfigLoader):
 
     def _load_modes(self, config_spec, machine_config, ignore_unknown_sections=False):
         mode_config = {}
+        mode_files = {}
         for mode in machine_config.get("modes", {}):
             mpf_config_path = os.path.join(self.mpf_path, "modes", mode, 'config', mode + '.yaml')
             machine_config_path = os.path.join(self.machine_path, "modes", mode, 'config', mode + '.yaml')
@@ -245,7 +260,8 @@ class YamlMultifileConfigLoader(ConfigLoader):
             config["mode"]["asset_paths"] = asset_paths
 
             mode_config[mode] = config
-        return mode_config
+            mode_files[mode] = list(self.config_processor.loaded_config_files)
+        return mode_config, mode_files
 
     def _find_mode_path(self, mode_string):
         asset_paths = []

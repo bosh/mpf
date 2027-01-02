@@ -13,6 +13,7 @@ from difflib import SequenceMatcher
 from mpf.core.config_spec_loader import ConfigSpecLoader
 import mpf
 from mpf.core.file_manager import FileManager
+from mpf.file_interfaces.yaml_interface import YamlInterface
 from mpf.core.utility_functions import Util
 from mpf._version import __show_version__, __config_version__
 from mpf.exceptions.config_file_error import ConfigFileError
@@ -22,12 +23,13 @@ class ConfigProcessor:
 
     """Config processor which loads the config."""
 
-    __slots__ = ["log", "_load_cache", "_store_cache", "extra_spec_files"]
+    __slots__ = ["log", "_load_cache", "_store_cache", "extra_spec_files", "loaded_config_files"]
 
     def __init__(self, load_cache, store_cache):
         """Initialize config processor."""
         self.log = logging.getLogger("ConfigProcessor")
         self.extra_spec_files = []
+        self.loaded_config_files = []
         self._load_cache = load_cache
         self._store_cache = store_cache
 
@@ -57,9 +59,11 @@ class ConfigProcessor:
                 self.log.warning("Could not load cache file: %s", cache_file)
                 return None, None
 
-        if not isinstance(data, tuple) or len(data) != 2 or not isinstance(data[1], dict):
+        if not isinstance(data, tuple) or len(data) != 3 or not isinstance(data[1], dict):
             return None, None
-        return data
+        if len(data) == 3 and isinstance(data[2], list):
+            self.loaded_config_files = data[2]
+        return data[0], data[1]
 
     def _get_mtime_or_negative(self, filename) -> float:
         """Return mtime or -1 if file could not be found."""
@@ -116,11 +120,14 @@ class ConfigProcessor:
 
         config = dict()
         loaded_files = {}
+        self.loaded_config_files = []
         for configfile in filenames:
             self.log.info('Loading config from file %s.', configfile)
             file_config, file_subfiles = self._load_config_file_and_return_loaded_files(configfile, config_type,
                                                                                         ignore_unknown_sections,
                                                                                         config_spec=config_spec)
+            self.loaded_config_files.append(configfile)
+            self.loaded_config_files.extend(file_subfiles.keys())
             loaded_files.update(file_subfiles)
             config = Util.dict_merge(config, file_config)
 
@@ -129,7 +136,7 @@ class ConfigProcessor:
             for spec_file in [self._get_config_spec_file(), *self.extra_spec_files]:
                 loaded_files[spec_file] = (os.path.getmtime(spec_file), os.path.getsize(spec_file))
             with open(cache_file, 'wb') as f:
-                pickle.dump((config, loaded_files), f, protocol=4)
+                pickle.dump((config, loaded_files, self.loaded_config_files), f, protocol=4)
                 self.log.info('Config file cache created: %s', cache_file)
 
         return config
@@ -162,20 +169,23 @@ class ConfigProcessor:
                     self.log.warning("Config section '%s' is deprecated in MPF 0.80 and will be unsupported "
                                      "in future versions. Please migrate this config to GMC.", k)
                 if config_type not in config_spec[k]['__valid_in__']:
+                    _, line = YamlInterface.find_line_number([filename], [k])
                     raise ConfigFileError('Found a "{}:" section in config file {}, '
                                           'but that section is not valid in {} config '
                                           'files (only in {}).'.format(k, filename, config_type,
                                                                        config_spec[k]['__valid_in__']),
-                                          2, self.log.name, filename)
+                                          2, self.log.name, filename, filename=filename, line=line)
             elif k in invalid_080:
                 # MPF 0.80 DEPRECATION
                 self.log.error("Config section '%s' is removed in MPF 0.80 and will be ignored.", k)
             elif not ignore_unknown_sections:
                 suggestion = self._find_similar_key(k, config_spec, config_type)
 
+                _, line = YamlInterface.find_line_number([filename], [k])
                 raise ConfigFileError('Found a "{}:" section in config file {}, '
                                       'but that section name is unknown. Did you mean "{}:" '
-                                      'instead?'.format(k, filename, suggestion), 3, self.log.name, filename)
+                                      'instead?'.format(k, filename, suggestion), 3, self.log.name, filename,
+                                      filename=filename, line=line)
 
     def _load_config_file_and_return_loaded_files(
             self, filename, config_type: str,
