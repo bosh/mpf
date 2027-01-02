@@ -23,6 +23,7 @@ from mpf.core.utility_functions import Util
 from mpf.core.config_loader import MpfConfig
 from mpf.core.plugin import MpfPlugin
 from mpf.exceptions.config_file_error import ConfigFileError
+from mpf.exceptions.runtime_error import MpfRuntimeError
 
 
 if TYPE_CHECKING:
@@ -272,7 +273,7 @@ class MachineController(LogMixin):
         """Handle asyncio loop exceptions."""
         # call original exception handler
         exc = context.get("exception")
-        if not isinstance(exc, ConfigFileError) or self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+        if not isinstance(exc, (ConfigFileError, MpfRuntimeError)) or self._debug_to_console:
             loop.set_exception_handler(None)
             loop.call_exception_handler(context)
             context["logged"] = True
@@ -718,10 +719,17 @@ class MachineController(LogMixin):
                 raise init_exception
 
             except ConfigFileError as e:
-                if not exception_logged and self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+                if not exception_logged and self._debug_to_console:
                     self.log.exception("Failed to initialize MPF")
                 else:
                     self.error_log("%s", e)
+
+            except MpfRuntimeError as e:
+                if not exception_logged and self._debug_to_console:
+                    self.log.exception("Failed to initialize MPF")
+                else:
+                    self.error_log("%s", e)
+                report_crash(e, "init_runtime_error", self.config)
 
             except:     # noqa
                 self.log.exception("Failed to initialize MPF")
