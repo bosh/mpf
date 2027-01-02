@@ -337,7 +337,10 @@ class Command:
         if self.args.text_ui:
             # Re-enable console logging
             logger = logging.getLogger()
-            logger.addHandler(logging.StreamHandler())
+            handler = logging.StreamHandler()
+            handler.setFormatter(self._get_console_formatter(self.args.color))
+            handler.addFilter(ConsoleCustomLevelFilter())
+            logger.addHandler(handler)
 
     def exit(self, exception=None, exit_code=None):
         """Handle MPF exit from either a clean shutdown or from a crash.
